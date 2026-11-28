@@ -1,10 +1,12 @@
-# SOC & SIEM Threat Detection Home Lab
+# SOC Detection & Incident Response Lab
 
 **Abdullahi Nadir Mohamed**  
 Master of Cybersecurity (2022–2024), Üsküdar University, Istanbul  
 [LinkedIn](https://www.linkedin.com/in/abdullahi-nadir) | [GitHub](https://github.com/shiine10)
 
 ## Project overview
+
+Current scope: security monitoring and alert investigation are documented below. Additional incident-response scenarios are planned and will be added after testing.
 
 I built a small security monitoring lab in VMware Workstation using Wazuh, Windows 10 and Kali Linux. My goal was to understand how endpoint logs are collected, sent to a SIEM, analyzed and displayed as security alerts. I also practised reviewing remote logon activity in the Wazuh dashboard.
 
