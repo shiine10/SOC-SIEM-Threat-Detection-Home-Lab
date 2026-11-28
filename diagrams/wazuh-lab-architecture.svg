@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680" role="img" aria-labelledby="title desc">
+<title id="title">Wazuh SOC home lab architecture</title><desc id="desc">Kali Linux generates authorized test activity on Windows 10. Sysmon and Windows event logs are collected by the Wazuh agent, forwarded to the Wazuh manager, indexed and displayed in the dashboard.</desc>
+<defs><marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="#087f85"/></marker><marker id="test" markerWidth="10" markerHeight="10" refX="8" refY="4" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4 L0 8 Z" fill="#b45309"/></marker></defs>
+<rect width="1200" height="680" rx="20" fill="#f3f6fa"/>
+<g font-family="Arial, Helvetica, sans-serif" fill="#17283c">
+<text x="40" y="52" font-size="30" font-weight="700">SOC / SIEM home lab</text>
+<text x="40" y="82" font-size="18" fill="#51657a">Windows event monitoring and threat detection with Wazuh</text>
+<rect x="30" y="108" width="1140" height="486" rx="18" fill="#fff" stroke="#aabccc" stroke-width="2"/>
+<text x="54" y="142" font-size="17" font-weight="700" fill="#51657a">VMware Workstation · Shared lab network: 192.168.10.0/24</text>
+<rect x="55" y="218" width="250" height="190" rx="14" fill="#fff6e8" stroke="#d6a25d" stroke-width="2"/>
+<text x="75" y="252" font-size="23" font-weight="700">Kali Linux</text><text x="75" y="279" font-size="17">192.168.10.129</text><text x="75" y="321" font-size="16">Security testing VM</text><text x="75" y="346" font-size="16">Authorized lab activity</text>
+<rect x="365" y="166" width="350" height="378" rx="14" fill="#eaf3ff" stroke="#6b9bce" stroke-width="2"/>
+<text x="387" y="200" font-size="24" font-weight="700">Windows 10 Pro</text><text x="387" y="226" font-size="17">192.168.10.131</text>
+<rect x="388" y="251" width="304" height="66" rx="8" fill="#fff" stroke="#8ba9cc"/><text x="540" y="276" text-anchor="middle" font-size="19" font-weight="700">Sysmon + Windows events</text><text x="540" y="298" text-anchor="middle" font-size="14">Endpoint activity and security logs</text>
+<path d="M540 317 V342" stroke="#087f85" stroke-width="2.5" marker-end="url(#arrow)"/>
+<rect x="388" y="350" width="304" height="61" rx="8" fill="#fff" stroke="#8ba9cc"/><text x="540" y="375" text-anchor="middle" font-size="18" font-weight="700">Windows Event Log</text><text x="540" y="396" text-anchor="middle" font-size="14">Includes Sysmon Operational channel</text>
+<path d="M540 411 V436" stroke="#087f85" stroke-width="2.5" marker-end="url(#arrow)"/>
+<rect x="388" y="444" width="304" height="76" rx="8" fill="#d9eae9" stroke="#087f85"/><text x="540" y="472" text-anchor="middle" font-size="19" font-weight="700">Wazuh agent v4.14.5</text><text x="540" y="495" text-anchor="middle" font-size="15">Collects and forwards events</text>
+<rect x="805" y="166" width="340" height="378" rx="14" fill="#e9f5f2" stroke="#56a39c" stroke-width="2"/>
+<text x="827" y="200" font-size="24" font-weight="700">Wazuh server</text><text x="827" y="226" font-size="17">192.168.10.128</text>
+<rect x="828" y="251" width="294" height="66" rx="8" fill="#fff" stroke="#83b9b2"/><text x="975" y="276" text-anchor="middle" font-size="20" font-weight="700">Wazuh dashboard</text><text x="975" y="298" text-anchor="middle" font-size="14">Alerts and threat hunting</text>
+<path d="M975 350 V322" stroke="#087f85" stroke-width="2.5" marker-end="url(#arrow)"/>
+<rect x="828" y="350" width="294" height="61" rx="8" fill="#fff" stroke="#83b9b2"/><text x="975" y="375" text-anchor="middle" font-size="19" font-weight="700">Wazuh indexer</text><text x="975" y="396" text-anchor="middle" font-size="14">Stores searchable alerts</text>
+<path d="M975 444 V416" stroke="#087f85" stroke-width="2.5" marker-end="url(#arrow)"/>
+<rect x="828" y="444" width="294" height="76" rx="8" fill="#d9eae9" stroke="#087f85"/><text x="975" y="472" text-anchor="middle" font-size="19" font-weight="700">Wazuh manager</text><text x="975" y="495" text-anchor="middle" font-size="15">Analyzes events and applies rules</text>
+<path d="M305 300 H358" stroke="#b45309" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#test)"/>
+<path d="M692 482 H820" stroke="#087f85" stroke-width="3" marker-end="url(#arrow)"/>
+<rect x="711" y="453" width="92" height="22" rx="5" fill="#fff"/><text x="757" y="469" text-anchor="middle" font-size="13" fill="#087f85" font-weight="700">Event data</text>
+<path d="M65 633 H115" stroke="#087f85" stroke-width="3" marker-end="url(#arrow)"/><text x="132" y="639" font-size="16">Log / alert flow</text>
+<path d="M367 633 H417" stroke="#b45309" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#test)"/><text x="435" y="639" font-size="16">Lab test activity</text>
+<text x="1140" y="639" text-anchor="end" font-size="14" fill="#51657a">Logical architecture · primary lab addresses</text>
+</g></svg>

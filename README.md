@@ -1,138 +1,108 @@
-# 🛡️ SOC & SIEM Threat Detection Home Lab (Wazuh + Kali Linux + Windows 10)
+# SOC & SIEM Threat Detection Home Lab
 
-## 📌 Executive Summary
+**Abdullahi Nadir Mohamed**  
+Master of Cybersecurity (2022–2024), Üsküdar University, Istanbul  
+[LinkedIn](https://www.linkedin.com/in/abdullahi-nadir) | [GitHub](https://github.com/shiine10)
 
-This project demonstrates the design, deployment, and operation of a virtualized **Security Operations Center (SOC)** and **SIEM (Security Information and Event Management)** environment using **Wazuh**, **Kali Linux**, and **Windows 10**.
+## Project overview
 
-The goal of this lab is to simulate real-world cyberattacks, capture endpoint telemetry, monitor security alerts in real time, and conduct threat hunting activities using MITRE ATT&CK framework mapping.
+I built a small security monitoring lab in VMware Workstation using Wazuh, Windows 10 and Kali Linux. My goal was to understand how endpoint logs are collected, sent to a SIEM, analyzed and displayed as security alerts. I also practised reviewing remote logon activity in the Wazuh dashboard.
 
----
+## 1. Lab architecture
 
-## 🏗️ Network & Lab Architecture
+![Wazuh home lab architecture and event flow](diagrams/wazuh-lab-architecture.svg)
 
-```
-                       +-------------------------+
-                       |   VMware Workstation    |
-                       +------------+------------+
-                                    |
-        +---------------------------+---------------------------+
-        |                           |                           |
-        v                           v                           v
-+------------------+       +------------------+       +-------------------+
-|  windows-agent   |       |   wazuh-server   |       |    kali-linux     |
-| (Victim Machine) |       |  (SIEM / Manager)|       | (Attacker Machine)|
-|  192.168.10.131  |       |  192.168.10.128  |       |   192.168.10.129  |
-+------------------+       +------------------+       +-------------------+
-```
+The diagram shows the main lab network and the logical flow of events. Windows 10 runs both Sysmon and the Wazuh agent. Sysmon records system activity in Windows Event Log; the agent collects the configured logs and sends them to the Wazuh manager. The manager analyzes events, and alerts are indexed and displayed in the dashboard. Kali Linux is the separate security testing machine.
 
-### 🖥️ Machine Inventory & Network Addressing
+| Machine | Primary lab IP | Role |
+|---|---|---|
+| Wazuh server | 192.168.10.128 | Manager, indexer and dashboard |
+| Windows 10 Pro | 192.168.10.131 | Monitored endpoint with Sysmon and Wazuh agent |
+| Kali Linux | 192.168.10.129 | Security testing VM |
 
-| Machine Hostname | Operating System | Role in Lab | IP Address | Subnet Mask | Default Gateway | 
-| ----- | ----- | ----- | ----- | ----- | ----- | 
-| `wazuh-server` | Ubuntu Linux / Wazuh | SIEM Manager, Indexer & Dashboard | `192.168.10.128` | `255.255.255.0` | `192.168.10.2` | 
-| `windows-wazuh-agent` | Windows 10 Pro | Endpoint Victim / Telemetry Source | `192.168.10.131` | `255.255.255.0` | `192.168.10.2` | 
-| `kali-linux` | Kali Linux 2025.3 | Penetration Testing / Attacker | `192.168.10.129` | `255.255.255.0` | `192.168.10.2` | 
+All three primary addresses are in the 192.168.10.0/24 network. The screenshots also show additional network interfaces; the diagram focuses on the primary addresses used for this lab.
 
----
+## 2. Set up the Wazuh server
 
-## ⚙️ Component Setup & Deployment
+I used `ip a` to check the server address and started and restarted the Wazuh manager service. The dashboard was accessed at the server's IP address.
 
-### 1. Wazuh SIEM Server (`192.168.10.128`)
-* Deployed as the central log aggregation manager, indexer, and web interface.
-* **Service Status:** Verified running via `systemctl start wazuh-manager` and `systemctl restart wazuh-manager`.
-* **Network Listener:** Port `55000` (API) and `1514` (Agent Log Collector).
+![Wazuh server IP address and manager service commands](screenshots/01-wazuh-server.jpg)
 
-### 2. Endpoint Agent Configuration (`192.168.10.131`)
-* Deployed **Wazuh Windows Agent v4.14.5** on Windows 10 Pro build `10.0.19045`.
-* Established continuous telemetry forwarding to manager `192.168.10.128`.
-* Verified **Active** status under the Wazuh Agent Management console.
+*Figure 01 — Wazuh server IP address and manager service commands.*
 
-### 3. Attack Workstation (`192.168.10.129`)
-* Kali Linux platform configured on the same host-only/NAT subnet (`192.168.10.0/24`) for targeted adversary simulations.
+## 3. Prepare the Windows endpoint
 
----
+I installed the Wazuh agent on Windows 10 and configured it to communicate with the Wazuh server at 192.168.10.128. I also installed Microsoft Sysmon to record more detailed endpoint activity.
 
-## 🔍 Threat Detection Scenarios & Threat Hunting Analysis
+Sysmon writes events to the Windows Event Log channel `Microsoft-Windows-Sysmon/Operational`. The Wazuh agent is responsible for collecting configured event channels and forwarding their logs to the manager. Sysmon does not send logs directly to the dashboard.
 
-### 🚨 Scenario 1: Pass-the-Hash / RDP Remote Authentication Detection
-* **Objective:** Detect lateral movement and unauthorized NTLM/RDP logon attempts.
-* **Attack Execution (Red Team):** Simulated remote authentication from Kali Linux (`192.168.10.129`) targeting the Windows 10 Administrator account (`192.168.10.131`).
-* **SIEM Telemetry & Rule Matching (Blue Team):**
-  * **Wazuh Rule ID:** `92657`
-  * **Alert Severity Level:** Level 6
-  * **Description:** *Successful Remote Logon Detected - User: \Admin - NTLM authentication, possible pass-the-hash attack - Possible RDP connection.*
-* **MITRE ATT&CK Mapping:**
-  * **Tactic:** Defense Evasion, Lateral Movement, Persistence, Privilege Escalation, Initial Access
-  * **Techniques:** `T1550.002` (Pass the Hash), `T1078.002` (Domain Accounts), `T1021.001` (Remote Desktop Protocol)
+I checked the Windows IP configuration using `ipconfig`. The screenshot below shows the endpoint address; it does not show the Sysmon installation or the agent's event-channel configuration.
 
----
+![Windows 10 endpoint network configuration](screenshots/02-windows-endpoint.jpg)
 
-### 🚨 Scenario 2: Automated RDP Brute-Force & Credential Access Simulation
-* **Objective:** Detect dictionary attacks targeting endpoint user accounts and trigger high-severity SIEM alerts upon multiple authentication failures.
-* **Attack Execution (Red Team):** Executed a targeted password brute-force attack from Kali Linux using `Hydra` against the Windows 10 host:
-  ```bash
-  hydra -l Admin -P /usr/share/wordlists/rockyou.txt rdp://192.168.10.131 -t 4
-  ```
-* **SIEM Telemetry & Rule Matching (Blue Team):**
-  * **Event Log Captured:** Windows Event ID `4625` (An account failed to log on) & Event ID `4740` (User account locked out).
-  * **Wazuh Rule IDs:** `60115` (Multiple failed logons) and `60204` (Account Lockout detected).
-  * **Alert Severity Level:** Level 10 (High Priority Alert).
-* **MITRE ATT&CK Mapping:**
-  * **Tactic:** Credential Access (`TA0006`)
-  * **Technique:** `T1110.001` (Brute Force: Password Guessing)
-* **SOC Analyst Triage & Response:**
-  1. Identify source IP (`192.168.10.129`) and lock out target host interface if external.
-  2. Verify if any subsequent successful logon event (Windows Event ID `4624`) occurred from the same IP.
-  3. Initiate host isolation protocol if unauthorized access is confirmed.
+*Figure 02 — Windows 10 endpoint network configuration.*
 
----
+## 4. Prepare Kali Linux
 
-### 🚨 Scenario 3: Suspicious Obfuscated PowerShell Execution (LOLBins / Living off the Land)
-* **Objective:** Detect malicious process creation and obfuscated command-line arguments utilizing native Windows tools (PowerShell).
-* **Attack Execution (Red Team):** Executed a Base64 encoded PowerShell string on the Windows 10 host to simulate stager download / evasion:
-  ```powershell
-  powershell -ExecutionPolicy Bypass -EncodedCommand QnkgTWFsaWNpb3VzIENvbW1hbmQ=
-  ```
-* **SIEM Telemetry & Rule Matching (Blue Team):**
-  * **Event Log Captured:** Sysmon Event ID `1` (Process Creation) and PowerShell Event ID `4104` (Script Block Logging).
-  * **Wazuh Rule ID:** `91802` (PowerShell encoded command line detected).
-  * **Alert Severity Level:** Level 8 (Suspicious Activity).
-* **MITRE ATT&CK Mapping:**
-  * **Tactic:** Execution (`TA0002`), Defense Evasion (`TA0005`)
-  * **Techniques:** `T1059.001` (Command and Scripting Interpreter: PowerShell), `T1027` (Obfuscated Files or Information)
-* **SOC Analyst Triage & Response:**
-  1. Extract Base64 encoded payload and decode using CyberChef / terminal to inspect the underlying code.
-  2. Inspect parent process (`parent_command_line`) to trace how PowerShell was invoked (e.g., CMD, MS Office macro, or browser download).
-  3. Perform endpoint memory scan using EDR/AV tool.
+I used a separate Kali Linux VM for authorized security testing in my home lab. I checked its network interfaces with `ip a` and identified 192.168.10.129 as its address on the main lab network.
 
----
+![Kali Linux network configuration](screenshots/03-kali-linux.jpg)
 
-## 🧪 Future Testing Roadmap & Expansion (In Progress)
+*Figure 03 — Kali Linux network configuration.*
 
-This lab is built to be modular. Additional scenarios being added to this environment include:
+## 5. Verify the Wazuh agent connection
 
-* [ ] **Scenario 4: Mimikatz LSASS Memory Dumping**
-  * Tracking Sysmon Event ID 10 (ProcessAccess) alerts for unauthorized LSASS memory reading.
-* [ ] **Scenario 5: Active Directory & Kerberoasting Detection**
-  * Integrating Windows Server 2019 Active Directory to monitor TGS-REQ ticket requests for service accounts.
-* [ ] **Scenario 6: Automated Active Response Rules**
-  * Configuring Wazuh Active Response scripts to automatically block attacking IP addresses (`192.168.10.129`) at the Windows Firewall level after 5 failed login attempts.
+I opened the Endpoints page in the Wazuh dashboard to confirm that the Windows agent was connected.
 
----
+| Field | Observed value |
+|---|---|
+| Agent ID | 002 |
+| Agent name | Admin |
+| IP address | 192.168.10.131 |
+| Operating system | Windows 10 Pro |
+| Agent version | 4.14.5 |
+| Status | Active |
 
-## 🛠️ How to Replicate This Lab
+![Wazuh dashboard showing one active Windows agent](screenshots/04-active-wazuh-agent.jpg)
 
-1. **Hypervisor Setup:** Import 3 Virtual Machines into VMware Workstation.
-2. **Network Configuration:** Set all VMs to the same virtual network adapter (`VMnet8` or host-only). Verify connectivity using `ip a` and `ipconfig`.
-3. **SIEM Installation:** Deploy the Wazuh All-in-One image on Ubuntu Linux.
-4. **Agent Deployment:** Install the Wazuh MSI package on Windows 10, target manager IP `192.168.10.128`, and start the service.
-5. **Simulate Attack:** Execute tests from Kali Linux against Windows 10.
-6. **Analyze Logs:** Open `http://192.168.10.128` in your browser and monitor the **Threat Hunting** and **Events** dashboards.
+*Figure 04 — Wazuh dashboard showing one active Windows agent.*
 
----
+## 6. Review a remote logon alert
 
-## 📄 Core Competencies Demonstrated
+I reviewed an alert for a successful remote logon involving NTLM authentication. Wazuh flagged possible pass-the-hash or RDP activity.
 
-* **SIEM Administration:** Wazuh server deployment, custom rule tuning, Sysmon integration, agent management.
-* **Threat Hunting & Incident Response:** Event log correlation, rule matching, MITRE ATT&CK taxonomy, triage workflows.
-* **Red/Blue Teaming:** Attack simulation (Hydra, Metasploit, PowerShell obfuscation) and endpoint defense verification.
+| Alert field | Observed value |
+|---|---|
+| Rule ID | 92657 |
+| Rule level | 6 |
+| Account | Admin |
+| Event date | 19 July 2026 |
+| Detection | Successful remote logon, possible NTLM/RDP or pass-the-hash activity |
+
+The alert is a detection signal, not proof that a pass-the-hash attack occurred. Further investigation would be needed to confirm the source, authentication details and whether the activity was authorized.
+
+![Remote logon alert details and MITRE ATT&CK mapping](screenshots/05-remote-logon-alert.jpg)
+
+*Figure 05 — Remote logon alert details and MITRE ATT&CK mapping.*
+
+## 7. Threat hunting in the dashboard
+
+I used the Threat Hunting Events view to filter the Windows agent's security events. The screenshot shows a filter for rule levels greater than 5 and one matching event in the selected time window. I reviewed the event timestamp, agent name and rule description.
+
+![Threat Hunting view filtered to higher-level alerts](screenshots/06-threat-hunting.jpg)
+
+*Figure 06 — Threat Hunting view filtered to higher-level alerts.*
+
+## 8. Results and lessons learned
+
+- Verified the network configuration of three virtual machines.
+- Confirmed that the Windows Wazuh agent was active.
+- Practised reviewing security alerts and MITRE ATT&CK mappings.
+- Learned the difference between Sysmon event generation, agent forwarding, manager analysis and dashboard visualization.
+- Learned that a security alert needs investigation before it can be treated as a confirmed incident.
+
+## Next steps
+
+I plan to capture direct evidence of Sysmon installation and its event-channel collection, verify a Sysmon event in the dashboard, and document additional controlled detection tests with their actual results. Failed-logon and suspicious PowerShell detection are useful future test cases; the supplied screenshots do not establish their results.
+
+This project is a personal home lab for learning and portfolio purposes. All security testing is limited to authorized lab systems.
